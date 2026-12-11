@@ -962,17 +962,19 @@ def extract_reaction_emoji(text: str) -> str | None:
     if not text:
         return None
     lowered = text.lower()
-    if "gav ett hjärta" in lowered or "älskade" in lowered:
+    # Classic tapback text in Swedish and English. Dislike is checked before like,
+    # because "ogillade"/"disliked" contain "gillade"/"liked".
+    if "gav ett hjärta" in lowered or "älskade" in lowered or lowered.startswith("loved "):
         return "❤️"
-    if "gillade" in lowered:
-        return "👍"
-    if "ogillade" in lowered:
+    if "ogillade" in lowered or lowered.startswith("disliked "):
         return "👎"
-    if "skrattade" in lowered:
+    if "gillade" in lowered or lowered.startswith("liked "):
+        return "👍"
+    if "skrattade" in lowered or lowered.startswith("laughed at "):
         return "😂"
-    if "betonade" in lowered:
+    if "betonade" in lowered or lowered.startswith("emphasized "):
         return "‼️"
-    if "ifrågasatte" in lowered:
+    if "ifrågasatte" in lowered or lowered.startswith("questioned "):
         return "❓"
 
     match = re.search(r"reagerade med\s+(.+?)\s+på\s+[”\"]", text, re.IGNORECASE)
@@ -981,7 +983,7 @@ def extract_reaction_emoji(text: str) -> str | None:
     if not match:
         match = re.search(r"reagerade med\s+(.+?)\s+på\s+en bild", text, re.IGNORECASE)
     if not match:
-        match = re.search(r"reacted with\s+(.+?)\s+to\s+[”\"]", text, re.IGNORECASE)
+        match = re.search(r"reacted with\s+(.+?)\s+to\s+[“”\"]", text, re.IGNORECASE)
     if not match:
         return None
     reaction = match.group(1).strip()
@@ -1876,7 +1878,7 @@ def format_text(payload: dict[str, object]) -> str:
         if handles:
             lines.append(f"{name}: " + ", ".join(str(item) for item in handles))
     for note in payload.get("notes") or []:
-        lines.append(f"Obs: {note}")
+        lines.append(f"Note: {note}")
     lines.append("")
 
     current_day: str | None = None
@@ -1889,38 +1891,38 @@ def format_text(payload: dict[str, object]) -> str:
         body = message.get("text") or ""
         if message.get("kind") == "voice":
             if message.get("transcript"):
-                body = f"[röstmeddelande; Apple-transkribering] {body}".strip()
+                body = f"[voice message; Apple transcription] {body}".strip()
             else:
-                body = "[röstmeddelande utan transkribering]"
+                body = "[voice message without transcription]"
         if message.get("unsent"):
-            body = "[ångrat meddelande]"
+            body = "[unsent message]"
         if not body and message.get("att"):
-            body = "[bilaga]"
+            body = "[attachment]"
         prefix = ""
         if message.get("reply_to"):
-            prefix = f"(svar på #{message['reply_to']}) "
+            prefix = f"(reply to #{message['reply_to']}) "
         lines.append(f"[{stamp[11:16]}] {message.get('s')}: {prefix}{body}")
         for reaction in message.get("reactions") or []:
-            lines.append(f"  ↳ {reaction.get('emoji')} från {reaction.get('by')}")
+            lines.append(f"  ↳ {reaction.get('emoji')} from {reaction.get('by')}")
         if message.get("edited"):
             for previous in message["edited"].get("previous") or []:
-                lines.append(f"  ↳ tidigare version: {previous}")
+                lines.append(f"  ↳ previous version: {previous}")
         if message.get("link"):
             link = message["link"]
-            lines.append(f"  [länk] {link.get('title') or ''} {link.get('url') or ''}".rstrip())
+            lines.append(f"  [link] {link.get('title') or ''} {link.get('url') or ''}".rstrip())
         for attachment in message.get("att") or []:
-            name = attachment.get("name") or "bilaga"
-            marker = "bild" if attachment.get("image") else "bilaga"
+            name = attachment.get("name") or "attachment"
+            marker = "image" if attachment.get("image") else "attachment"
             vision = attachment.get("vision") or {}
             detail_parts: list[str] = []
             if vision.get("labels"):
-                detail_parts.append("troligen " + ", ".join(vision["labels"]))
+                detail_parts.append("likely " + ", ".join(vision["labels"]))
             if vision.get("ocr"):
                 detail_parts.append('text: "' + " / ".join(vision["ocr"][:3]) + '"')
             if vision.get("faces"):
-                detail_parts.append(f"{vision['faces']} ansikten")
+                detail_parts.append(f"{vision['faces']} faces")
             if attachment.get("text"):
-                detail_parts.append("innehåll: " + str(attachment["text"])[:160])
+                detail_parts.append("content: " + str(attachment["text"])[:160])
             suffix = f" — {'; '.join(detail_parts)}" if detail_parts else ""
             lines.append(f"  [{marker}] {name}{suffix}")
             if attachment.get("file"):

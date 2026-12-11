@@ -2,7 +2,7 @@
 
 > A local, read-only skill and command-line tool for finding, exporting, and summarizing your macOS iMessages and SMS conversations.
 
-Use it with Codex, Claude Code, or directly from the terminal. It reads Apple’s live Messages database without modifying it, so you can retrieve a focused conversation instead of creating a bulk archive first.
+Use it with Codex, Claude Code, or directly from the terminal. It reads Apple’s live Messages database without modifying it, so you can pull out one focused conversation ("my last 20 messages with Alex", "everything with Sam since March") instead of building a bulk archive first.
 
 ## Why this project
 
@@ -24,13 +24,18 @@ It is particularly useful when you want to:
 - Text, compact JSON, and analysis-ready exports with response-time and activity statistics.
 - Native voice-note transcription, tapbacks, replies, edit/unsend history, and rich-link context where Apple stores it.
 - Optional local Apple Vision, PDF/DOCX/text extraction, and attachment copying.
+- Works with English and Swedish macOS system languages (reaction and tapback text in both is recognized).
 
 > [!IMPORTANT]
 > The scripts do not upload data and never write to `chat.db`. An AI provider only sees material that you explicitly pass into an AI conversation or that a local agent returns to one.
 
 ## Quick start
 
-Just prompt Claude/Codex: install skill https://github.com/davidadamjeff/macos-imessage-sms-exporter
+The fastest way is to ask your agent:
+
+> Install the skill from https://github.com/davidadamjeff/macos-imessage-sms-exporter
+
+Or set it up by hand:
 
 **Requirements:** macOS, Python 3.9+, and **Full Disk Access** for the terminal or local agent host. Install Xcode Command Line Tools only if you want optional Vision or document-text extraction.
 
